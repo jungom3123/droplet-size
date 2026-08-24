@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="알루미늄 표면 위 물방울의 가로/세로 길이를 스마트폰 카메라로 측정하는 웹앱">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <title>물방울 측정기 | Droplet Measure</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+    <!-- ===== Camera View ===== -->
+    <div id="camera-container">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="overlay-canvas"></canvas>
+        <canvas id="capture-canvas"></canvas>
+
+        <!-- Camera Error -->
+        <div id="camera-error" class="hidden">
+            <div class="error-icon">📷</div>
+            <div class="error-title">카메라 접근 불가</div>
+            <div class="error-msg">HTTPS 환경에서 카메라 권한을 허용해주세요.</div>
+        </div>
+    </div>
+
+    <!-- ===== Status Bar ===== -->
+    <div id="status-bar">
+        <div id="opencv-status" class="status-indicator">
+            <span class="status-dot loading"></span>
+            <span class="status-text">OpenCV 로딩중…</span>
+        </div>
+        <div id="calibration-status" class="status-indicator">
+            <span class="status-dot off"></span>
+            <span class="status-text">미캘리브레이션</span>
+        </div>
+    </div>
+
+    <!-- ===== Timer Display ===== -->
+    <div id="timer-display" class="hidden">
+        <span id="timer-value">10.0</span>
+    </div>
+
+    <!-- ===== Calibration Guide (수동 모드) ===== -->
+    <div id="calibration-guide" class="hidden">
+        <p id="calibration-instruction">10×10mm 정사각형의 ① 왼쪽 위 꼭짓점을 탭하세요</p>
+        <div id="calibration-progress">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+        </div>
+    </div>
+
+    <!-- ===== Detection Settings Panel ===== -->
+    <div id="detection-settings">
+        <div class="settings-row">
+            <label for="sensitivity-slider">감도</label>
+            <input type="range" id="sensitivity-slider" min="0" max="100" value="50">
+            <span id="sensitivity-value" class="settings-val">50</span>
+        </div>
+
+        <div class="settings-row">
+            <label for="detection-mode">모드</label>
+            <select id="detection-mode">
+                <option value="auto">자동</option>
+                <option value="adaptive">적응형</option>
+                <option value="canny">엣지</option>
+                <option value="otsu">Otsu</option>
+                <option value="manual">수동</option>
+            </select>
+        </div>
+
+        <div class="settings-row hidden" id="manual-threshold-group">
+            <label for="threshold-slider">임계값</label>
+            <input type="range" id="threshold-slider" min="0" max="255" value="127">
+            <span id="threshold-value" class="settings-val">127</span>
+        </div>
+
+        <button id="btn-preview" class="btn-mini">👁 미리보기</button>
+    </div>
+
+    <!-- ===== Results Panel ===== -->
+    <div id="results-panel" class="hidden">
+        <div class="result-card">
+            <h2>📏 측정 결과</h2>
+            <div class="result-grid">
+                <div class="result-item">
+                    <span class="result-label">가로 (최대)</span>
+                    <span id="result-width" class="result-value">--</span>
+                    <span class="result-unit">mm</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">세로 (최대)</span>
+                    <span id="result-height" class="result-value">--</span>
+                    <span class="result-unit">mm</span>
+                </div>
+            </div>
+            <canvas id="result-canvas"></canvas>
+            <button id="btn-retry" class="btn btn-secondary">🔄 다시 측정</button>
+        </div>
+    </div>
+
+    <!-- ===== Measurement History ===== -->
+    <div id="history-panel" class="empty">
+        <h3>측정 기록</h3>
+        <div id="history-list"></div>
+    </div>
+
+    <!-- ===== Control Panel ===== -->
+    <div id="control-panel">
+        <div class="btn-group-calib">
+            <button id="btn-calib-auto" class="btn btn-outline btn-sm" disabled>
+                <span class="btn-icon">🔍</span>
+                자동 캘리브
+            </button>
+            <button id="btn-calib-manual" class="btn btn-outline btn-sm" disabled>
+                <span class="btn-icon">👆</span>
+                수동 캘리브
+            </button>
+        </div>
+        <button id="btn-start" class="btn btn-primary" disabled>
+            <span class="btn-icon">▶</span>
+            측정 시작
+        </button>
+    </div>
+
+</div>
+
+<!-- ===== OpenCV.js (CDN) ===== -->
+<script async src="https://docs.opencv.org/4.9.0/opencv.js" type="text/javascript"></script>
+
+<!-- ===== App Modules ===== -->
+<script src="js/camera.js"></script>
+<script src="js/calibration.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/detection.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
